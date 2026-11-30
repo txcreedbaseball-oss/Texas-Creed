@@ -1051,7 +1051,8 @@ function renderSpring(){
   const entries=r2(counted.filter(e=>e.status==='planned').reduce((s,e)=>s+spDue(e),0));
   const inSpring=r2(springLedger.filter(t=>t.a>0).reduce((s,t)=>s+t.a,0));
   const outSpring=r2(springLedger.filter(t=>t.a<0).reduce((s,t)=>s+t.a,0));
-  const pMonths=["2027-02","2027-03","2027-04","2027-05"];
+  /* practice months come from the data (winter indoor Dec–Feb, league from Mar), oldest first */
+  const pMonths=[...new Set(springPractice.flatMap(x=>Object.keys(x.months||{})))].sort();
   const prac=r2(springPractice.reduce((s,x)=>s+pMonths.reduce((t,m)=>t+(x.months[m]||0),0),0));
   const needed=r2(due+prac);
   const toRaise=Math.max(0,r2(needed-inSpring));
