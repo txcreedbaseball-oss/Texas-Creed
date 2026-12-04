@@ -56,9 +56,14 @@ window.CreedPkg=(function(){
     }));
     return out;
   }
-  /* Coach grades: 1 to 5, shown as a letter. IQ converts correct answers out of 5 to the same scale. */
-  const SCALE=[['A','5','Independent and reliable'],['B','4','Demonstrates consistently'],['C','3','Demonstrates intermittently'],['D','2','Emerging with support'],['Dev','1','Developing: needs frequent guidance']];
-  const letter=v=>v>=4.5?'A':v>=3.5?'B':v>=2.5?'C':v>=1.5?'D':'Dev';
+  /* Coach scores (1 to 5, board-only) are shown to parents as a growth path: five named steps, no letters, no numbers.
+     IQ converts correct answers out of 5 to the same steps. */
+  const STAGES=[['Getting started','Learning it with a coach right beside him'],['Building','Doing it with reminders and support'],['Showing it','Doing it some of the time on his own'],['Consistent','Doing it on his own most of the time'],['Leading','Owns it, and helps teammates do it too']];
+  const stageOf=v=>Math.min(5,Math.max(1,v>=4.5?5:v>=3.5?4:v>=2.5?3:v>=1.5?2:1));
+  const stageName=v=>STAGES[stageOf(v)-1][0];
+  const path=v=>{const k=stageOf(v);return `<span class="pk-path" role="img" aria-label="Step ${k} of 5: ${STAGES[k-1][0]}">${STAGES.map((_,i)=>`<i class="${i<k?'on':''}${i===k-1?' now':''}"></i>`).join('')}</span>`;};
+  const moved=g=>{ if(g.trend.length<2) return ''; const a=stageOf(g.trend[0].v), b=stageOf(g.trend[g.trend.length-1].v);
+    return b>a?`Up from ${STAGES[a-1][0]} since ${g.trend[0].x}`:b<a?`Was ${STAGES[a-1][0]} in ${g.trend[0].x}: a focus area`:`Steady since ${g.trend[0].x}`; };
   const n1=v=>(Math.round(v*10)/10).toFixed(1);
   function gradeLine(rows,k,scale){
     const e=rows.map(r=>{const m=metrics(r).find(x=>x.k===k);return m&&m.val!=null?{r,m:{val:m.val*scale,sc:'rubric'}}:null;}).filter(Boolean);
@@ -80,18 +85,19 @@ window.CreedPkg=(function(){
     add('me','Mechanics'); add('iq','Baseball IQ'); add('co','Coachability');
     return out;
   }
-  /* Plain-language next steps, written from this player's lowest coach scores. */
+  /* Plain-language next steps, written from the skills earliest on this player's path. */
   function workOn(G,who){
     const all=G.flatMap(g=>g.now).sort((a,b)=>a.v-b.v), focus=all.filter(x=>x.v<4.5).slice(0,3);
-    const line=x=>`<b>${e(x.l)}</b> (${n1(x.v)}, ${letter(x.v)})${x.h?`: ${e(String(x.h).replace(/\.$/,'').replace(/^./,c=>c.toLowerCase()))}`:''}`;
-    if(!focus.length) return `${e(who)} is scoring at the top of the scale in every graded skill. The goal now is to keep that level consistent and help teammates along the way.`;
+    const line=x=>`<b>${e(x.l)}</b>${x.h?`: ${e(String(x.h).replace(/\.$/,'').replace(/^./,c=>c.toLowerCase()))}`:''}`;
+    if(!focus.length) return `${e(who)} is leading in every skill coaches watch. The goal now is to keep it up and help teammates along the way.`;
     const first=line(focus[0]), rest=focus.slice(1).map(line);
-    return `To improve ${e(who)}’s scores and overall grades, the best place to start is ${first}.${rest.length?` After that, work on ${rest.join(' and ')}.`:''} Raising a skill by one full point moves it up one letter grade. A few focused minutes at home each week can make a real difference, and coaches will keep working on these at practice.`;
+    return `The best next step for ${e(who)} is ${first}.${rest.length?` After that, ${rest.join(' and ')}.`:''} Every player moves along this path at his own pace. A few focused minutes at home each week help, and coaches keep working on these at practice.`;
   }
   function labRows(rows){
     const out=[];
     const tests=[...new Set(rows.map(r=>r.test))];
     CATS.forEach(c=>tests.filter(t=>TESTS[t].cat===c).forEach(t=>{
+      if(COACH_ONLY.has(t)) return;   /* coach views live on the Growth Path page only, never as numbers */
       const list=rows.filter(r=>r.test===t), lk=protoKey(list[list.length-1]), comp=list.filter(r=>protoKey(r)===lk);
       metrics(list[list.length-1]).forEach(m0=>{
         const s=monthWindows(comp.map(r=>({r,m:metrics(r).find(x=>x.k===m0.k)})).filter(x=>x.m&&x.m.val!=null)); if(!s.length) return;
@@ -103,7 +109,7 @@ window.CreedPkg=(function(){
     }));
     return out;
   }
-  const GRADE_GUIDE=[['A = 5','Independent and reliable'],['B = 4','Demonstrates consistently'],['C = 3','Demonstrates intermittently'],['D = 2','Emerging with support'],['Dev = 1','Developing: needs frequent guidance']];
+  const GRADE_GUIDE=STAGES.map((s,i)=>[`${i+1} · ${s[0]}`,s[1]]);
   const GUIDE=[['AVG','Hits divided by at-bats'],['OBP','How often he reaches base'],['SLG','Total bases per at-bat'],['OPS','OBP plus slugging'],['Quality at-bat','A hard-hit ball, extra-base hit, walk, sacrifice, or a long, tough at-bat'],['Contact %','At-bats without a strikeout'],['Hard-hit ball','A line drive or hard ground ball'],['ERA','Earned runs per 6 innings'],['WHIP','Walks plus hits per inning'],['First-pitch strike %','First pitches thrown for a strike'],['Total chances','Assists plus putouts'],['Assist','A throw that helps get an out']];
   function build(player,rows){
     const p=(window.CREED_STATS.players||[]).concat(window.CREED_STATS.archived||[]).find(x=>short(x)===player); if(!p) return null;
@@ -120,12 +126,11 @@ window.CreedPkg=(function(){
       <p class="pk-sea">${e(S.season)} · Team record ${e(S.record)} · ${e(b.GP)} games played</p><p class="pk-date">Prepared ${e(when)}</p></div></section>`); n++;
     if(G.length){
       const hasTrend=G.some(g=>g.trend.length>1);
-      pages.push(frame(p,'Coach Grades','Where his game is right now',
-        `<div class="pk-grades">${G.map(g=>`<div class="pk-g"><span>${e(g.title)}</span><b>${letter(g.score)}</b><em>${n1(g.score)} / 5</em></div>`).join('')}</div>`+
-        `<div class="pk-work"><h3>Areas to work on</h3><p>${workOn(G,p.first)}</p></div>`+
-        G.map(g=>`<div class="pk-s"><h3>${e(g.title)}</h3><div class="pk-bars pk-rate">${g.now.map(x=>`<div class="pk-bar"><span>${e(x.l)}</span><i><u style="width:${(x.v/5*100).toFixed(1)}%"></u></i><b>${n1(x.v)}</b><strong>${letter(x.v)}</strong></div>`).join('')}</div></div>`).join('')+
-        (hasTrend?`<div class="pk-cards three">${G.filter(g=>g.trend.length>1).map(g=>cardChart(g.title,'Out of 5, by grading round',g.trend,v=>v.toFixed(1))).join('')}</div>`:`<p class="pk-note">Trend charts start after the next grading round.</p>`)+
-        `<div class="pk-s"><h3>Grading scale</h3><div class="pk-scale">${SCALE.map(s=>`<div><b>${s[0]}</b><em>${s[1]}</em><span>${e(s[2])}</span></div>`).join('')}</div><p class="pk-note">Grades reflect coach judgment, not a measurement. When coaches score within the same month, the scores are averaged. Letters round to the nearest whole score: 4.5 and up is an A, 3.5 to 4.4 a B, 2.5 to 3.4 a C, 1.5 to 2.4 a D, and below 1.5 is Developing (Dev). Baseball IQ converts correct answers out of 5 to this scale.</p></div>`,n,total)); n++;
+      pages.push(frame(p,'Growth Path','Where his game is growing',
+        `<div class="pk-grades">${G.map(g=>`<div class="pk-g"><span>${e(g.title)}</span><b class="pk-stage">${e(stageName(g.score))}</b>${path(g.score)}<em>${e(moved(g)||'First look this season')}</em></div>`).join('')}</div>`+
+        `<div class="pk-work"><h3>Next steps</h3><p>${workOn(G,p.first)}</p></div>`+
+        G.map(g=>`<div class="pk-s"><h3>${e(g.title)}</h3><div class="pk-bars pk-rate pk-steps">${g.now.map(x=>`<div class="pk-bar"><span>${e(x.l)}</span>${path(x.v)}<strong>${e(stageName(x.v))}</strong></div>`).join('')}</div></div>`).join('')+
+        `<div class="pk-s"><h3>The growth path</h3><div class="pk-scale pk-stagekey">${STAGES.map((s,i)=>`<div>${path(i+1)}<b>${e(s[0])}</b><span>${e(s[1])}</span></div>`).join('')}</div><p class="pk-note">This is where coaches see each skill today, not a grade or a ranking. Every player starts somewhere on the path and moves at his own pace. When coaches check in more than once in a month, their views are combined. Baseball IQ comes from talking through game situations.</p></div>`,n,total)); n++;
     }
     const hitTotal=+b.H, share=(v,w)=>w?Math.round(v/w*100)+'%':'0%';
     const hits=[['Singles',b['1B']],['Doubles',b['2B']],['Triples',b['3B']],['Home runs',b.HR]].map(h=>[h[0],+h[1],`${h[1]} · ${share(+h[1],hitTotal)}`]);
@@ -167,7 +172,7 @@ window.CreedPkg=(function(){
     labPages.forEach((chunk,i)=>{
       const body=lab.length?`<table class="pk-lab"><thead><tr><th>Test</th><th>Baseline</th><th>Latest</th><th>Best</th><th>Change</th><th>Sessions</th></tr></thead><tbody>${chunk.map(r=>`<tr><td><b>${e(r.test)}</b><small>${e(r.cat)} · ${e(r.metric)}${r.rub?' · coach rating':''}</small></td><td>${e(r.base)}</td><td class="k">${e(r.last)}</td><td>${e(r.best)}</td><td class="${r.c}">${e(r.ch)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`:
         `<div class="pk-s pk-empty"><h3>Assessments are on the way</h3><p>${e(name(p))} doesn't have Performance Lab results yet. The first test sets the baseline.</p></div>`;
-      pages.push(frame(p,'Performance Lab','Every player versus yesterday’s version of himself',body+(i===labPages.length-1?`<p class="pk-note">Results compare each session with ${e(p.first)}’s own baseline. Skipped or invalid attempts are not counted. Sessions with a different setup are left out of the comparison. Multiple entries within a month are averaged into one result.</p>`+(chunk.length<=12?`<div class="pk-s"><h3>What the numbers mean</h3><div class="pk-guide">${GUIDE.map(g=>`<div><b>${e(g[0])}</b><span>${e(g[1])}</span></div>`).join('')}</div></div>`:'')+`<div class="pk-s"><h3>Coach grading scale, out of 5</h3><div class="pk-guide five">${GRADE_GUIDE.map(g=>`<div><b>${e(g[0])}</b><span>${e(g[1])}</span></div>`).join('')}</div></div>`:''),n,total)); n++;
+      pages.push(frame(p,'Performance Lab','Every player versus yesterday’s version of himself',body+(i===labPages.length-1?`<p class="pk-note">Results compare each session with ${e(p.first)}’s own baseline. Skipped or invalid attempts are not counted. Sessions with a different setup are left out of the comparison. Multiple entries within a month are averaged into one result.</p>`+(chunk.length<=12?`<div class="pk-s"><h3>What the numbers mean</h3><div class="pk-guide">${GUIDE.map(g=>`<div><b>${e(g[0])}</b><span>${e(g[1])}</span></div>`).join('')}</div></div>`:'')+`<div class="pk-s"><h3>Growth path steps</h3><div class="pk-guide five">${GRADE_GUIDE.map(g=>`<div><b>${e(g[0])}</b><span>${e(g[1])}</span></div>`).join('')}</div></div>`:''),n,total)); n++;
     });
     return S.sample?pages.join('').replace(/<section class="pk-page/g,'<section class="pk-page pk-demo'):pages.join('');
   }
