@@ -1417,7 +1417,7 @@ try{
   function runLab(){
     const code=document.getElementById('labMain').textContent;
     const s=document.createElement('script'); s.textContent=code; document.body.appendChild(s);
-    const pp=document.createElement('script'); pp.src='parent-package.js?v=13'; document.body.appendChild(pp);
+    const pp=document.createElement('script'); pp.src='parent-package.js?v=14'; document.body.appendChild(pp);
     go();
   }
   function blocked(t){ const w=document.getElementById('labWait'); if(w) w.innerHTML='<h3 class="h-m">Performance Lab</h3><p>'+t+'</p><p style="margin-top:16px"><a href="team/" style="color:var(--blue)">Back to the team site</a></p>'; }

@@ -210,8 +210,25 @@ window.CreedPkg=(function(){
     if(!libsP) libsP=LIBS.reduce((p,src)=>p.then(()=>new Promise((ok,bad)=>{ const t=document.createElement('script'); t.src=src; t.onload=ok; t.onerror=()=>{libsP=null;bad(new Error('load '+src));}; document.head.appendChild(t); })),Promise.resolve());
     return libsP;
   }
+  /* Safari crops SVG pictures when html2canvas draws them, so the logo goes in as a PNG copy. */
+  let pngP=null;
+  function svgToPng(src){
+    return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ try{
+        const W=im.naturalWidth||776, H=im.naturalHeight||722, k=Math.max(1,1600/W), c=document.createElement('canvas');
+        c.width=Math.round(W*k); c.height=Math.round(H*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/png'));
+      }catch(e){ ok(null); } }; im.onerror=()=>ok(null); im.src=src; });
+  }
   async function makePdf(w,player){
     await loadLibs();
+    const svgSrc=(w.querySelector('img[src^="data:image/svg"]')||{}).src;
+    if(svgSrc&&!pngP) pngP=svgToPng(svgSrc);
+    const png=svgSrc?await pngP:null;
+    const swapped=png?[...w.querySelectorAll('img[src^="data:image/svg"]')]:[];
+    swapped.forEach(i=>{ i.dataset.svg=i.src; i.src=png; });
+    try{ await Promise.all(swapped.map(i=>i.decode?i.decode().catch(()=>{}):null)); return await render(w,player); }
+    finally{ swapped.forEach(i=>{ i.src=i.dataset.svg; delete i.dataset.svg; }); }
+  }
+  async function render(w,player){
     if(document.fonts&&document.fonts.ready) await document.fonts.ready;
     const light=w.classList.contains('pk-light'), bg=light?'#ffffff':'#050608';
     const pdf=new window.jspdf.jsPDF({unit:'pt',format:'letter',orientation:'portrait',compress:true});
