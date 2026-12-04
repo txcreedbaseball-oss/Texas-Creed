@@ -202,17 +202,58 @@ window.CreedPkg=(function(){
     if(keep){ try{localStorage.setItem(MODE,m);}catch(e){} }
   }
   function close(){ const w=document.getElementById('pkgWrap'); if(w) w.remove(); document.body.classList.remove('pk-open'); document.documentElement.classList.remove('pk-lt'); }
+  /* Build the PDF in the page itself: home-screen apps on iPhone ignore window.print(). */
+  const LIBS=['vendor/html2canvas-1.4.1.min.js','vendor/jspdf-2.5.1.umd.min.js'];
+  let libsP=null;
+  function loadLibs(){
+    if(window.html2canvas&&window.jspdf) return Promise.resolve();
+    if(!libsP) libsP=LIBS.reduce((p,src)=>p.then(()=>new Promise((ok,bad)=>{ const t=document.createElement('script'); t.src=src; t.onload=ok; t.onerror=()=>{libsP=null;bad(new Error('load '+src));}; document.head.appendChild(t); })),Promise.resolve());
+    return libsP;
+  }
+  async function makePdf(w,player){
+    await loadLibs();
+    if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+    const light=w.classList.contains('pk-light'), bg=light?'#ffffff':'#050608';
+    const pdf=new window.jspdf.jsPDF({unit:'pt',format:'letter',orientation:'portrait',compress:true});
+    const pages=[...w.querySelectorAll('.pk-page')];
+    for(let i=0;i<pages.length;i++){
+      const c=await window.html2canvas(pages[i],{scale:2,backgroundColor:bg,useCORS:true,logging:false,width:816,height:1056,
+        onclone:(doc,el)=>{ el.style.transform='none'; const f=el.parentElement; if(f){f.style.width='816px';f.style.height='1056px';} }});
+      if(i) pdf.addPage('letter','portrait');
+      pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,612,792);
+    }
+    const name=`Texas Creed Player Package - ${player}.pdf`.replace(/[\\/:*?"<>|]/g,'');
+    return new File([pdf.output('blob')],name,{type:'application/pdf'});
+  }
+  function wireSave(w,player){
+    const btn=w.querySelector('#pkgSave'); let file=null, busy=false;
+    const reset=()=>{ file=null; btn.textContent='Save as PDF'; };
+    w.querySelectorAll('[data-pkm]').forEach(b=>b.addEventListener('click',reset));
+    const hand=f=>{
+      if(navigator.canShare&&navigator.canShare({files:[f]})){ file=f; btn.textContent='Share PDF'; return; }
+      const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),60000); reset();
+    };
+    btn.onclick=async()=>{
+      if(busy) return;
+      if(file){ const f=file; try{ await navigator.share({files:[f],title:f.name.replace(/\.pdf$/,'')}); }catch(e){ if(e&&e.name==='AbortError') return; const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); } return; }
+      busy=true; btn.textContent='Making PDF\u2026'; btn.disabled=true;
+      try{ hand(await makePdf(w,player)); }
+      catch(e){ console.warn('PDF build failed, using print',e); reset(); try{ window.print(); }catch(_){} }
+      finally{ busy=false; btn.disabled=false; }
+    };
+  }
   function open(player,rows){
     const html=build(player,rows); if(!html) return false;
     close();
     const w=document.createElement('div'); w.id='pkgWrap';
-    w.innerHTML=`<div class="pk-tool"><div class="pk-mode" role="group" aria-label="Package colors"><button data-pkm="dark">Dark</button><button data-pkm="light">Light</button></div><button class="btn sm" id="pkgSave">Save as PDF</button><button class="btn dark sm" id="pkgClose">Close</button><span>Light uses less ink when printing. On iPhone, tap Save as PDF, then Share, then Save to Files.</span></div><div class="pk-doc">${html}</div>`;
+    w.innerHTML=`<div class="pk-tool"><div class="pk-mode" role="group" aria-label="Package colors"><button data-pkm="dark">Dark</button><button data-pkm="light">Light</button></div><button class="btn sm" id="pkgSave">Save as PDF</button><button class="btn dark sm" id="pkgClose">Close</button><span>Light uses less ink when printing. On iPhone, tap Save as PDF, then Share PDF, then Save to Files or send it.</span></div><div class="pk-doc">${html}</div>`;
     w.querySelectorAll('.pk-page').forEach(g=>{ const d=document.createElement('div'); d.className='pk-fit'; g.replaceWith(d); d.appendChild(g); });
     document.body.appendChild(w); document.body.classList.add('pk-open'); fit(w); settle(w);
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>settle(w));
     setMode(w,startMode()); w.querySelectorAll('[data-pkm]').forEach(b=>b.onclick=()=>setMode(w,b.dataset.pkm,true));
     document.title=`Texas Creed Player Package - ${player}`;
-    w.querySelector('#pkgSave').onclick=()=>window.print();
+    wireSave(w,player);
     w.querySelector('#pkgClose').onclick=()=>{ close(); document.title='Creed Performance Lab'; };
     window.addEventListener('resize',()=>{ if(document.getElementById('pkgWrap')) fit(w); });
     return true;
