@@ -278,9 +278,13 @@ section.blk{padding:56px 0}
 #calPrint table.tl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #BFE3F8;border-radius:12px;overflow:hidden;font-size:11px}
 #calPrint table.tl th{text-align:left;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF;background:#E4F4FE;padding:7px 12px}
 #calPrint table.tl td{padding:7px 12px;border-top:1px solid #DCE9F2;color:#333B46}
-#calPrint table.tl td b{color:#0B0E12}
+#calPrint table.tl td b{color:#0B0E12;white-space:nowrap}
+#calPrint table.tl td small{display:block;margin-top:2px;font-size:9.5px;color:#5A6472}
+#calPrint table.tl td em{font-style:normal;font-size:9px;font-weight:700;color:#8E1C22;background:#FDE4E4;border-radius:4px;padding:1px 5px;margin-left:4px}
+#calPrint p.note{font-size:11px;color:#333B46;line-height:1.5}
 #calPrint table.mo{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid #BFE3F8;border-radius:12px;overflow:hidden}
 #calPrint table.mo th{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF;background:#E4F4FE;padding:6px 0;text-align:center}
+#calPrint table.mo.wk6 td{height:1.04in}
 #calPrint table.mo td{height:1.28in;vertical-align:top;border-top:1px solid #DCE9F2;border-left:1px solid #DCE9F2;padding:5px;font-size:8.6px;line-height:1.25;color:#0B0E12}
 #calPrint table.mo td:first-child{border-left:0}
 #calPrint table.mo td.o{background:#F6F9FB;color:#B5BEC8}
@@ -1266,24 +1270,50 @@ function renderSchedule(){
     if(calFile){ calShare(); return; }
     const ms=monthsOf(); const s=S[sz]||{}; const list=all.filter(inSeason);
     const games=list.filter(e=>e.type==='game').sort((a,b)=>a.s-b.s), pr=list.filter(e=>e.type==='practice');
-    const total=ms.length+1, title=`Texas Creed ${esc(TEAM.label)} · Team Schedule`, sub=`TX Creed Baseball Academy · ${esc(s.label||'')}`;
+    /* one row per tournament; a name that repeats on 3+ separate days (a weekly league) becomes one row */
+    const byName={}; games.forEach(e=>{(byName[e.name]=byName[e.name]||[]).push(e);});
+    const rows=[]; const seen=new Set();
+    games.forEach(e=>{ if(seen.has(e.name)) return; const g=byName[e.name];
+      if(g.length>=3){ seen.add(e.name); const wd=md(g[0].s,{weekday:'long'});
+        rows.push({when:`${wd}s ${md(g[0].s)} – ${md(g[g.length-1].s)}`,days:`${g.length} dates`,name:e.name,ev:e}); }
+      else rows.push({when:evRange(e),days:md(e.s,{weekday:'short'})+(e.end?'–'+md(e.en,{weekday:'short'}):''),name:e.name,ev:e}); });
+    const venue=e=>e.venue||e.location||e.loc||calVenue(e.name);
+    const total=ms.length+1+(rows.length>11?1:0), title=`Texas Creed ${esc(TEAM.label)} · Team Schedule`, sub=`TX Creed Baseball Academy · ${esc(s.label||'')}`;
     const rh=`<div class="rh"><img src="${LOGO}" alt=""><div><b>${title}</b><span>${sub}</span></div></div>`;
     const rf=i=>`<div class="rf"><b>One Team. One Standard. One Creed.</b><span>${i} of ${total} · ${esc(s.label||'')} schedule</span></div>`;
     const range=ms.length?md(ms[0],{month:'long'})+' – '+md(ms[ms.length-1],{month:'long',year:'numeric'}):'';
+    const trow=r=>{const v=venue(r.ev); return `<tr><td><b>${esc(r.when)}</b></td><td>${esc(r.days)}</td><td>${esc(r.name.replace(/ \(dates? to confirm\)/i,''))}${/to confirm/i.test(r.name)?' <em>dates to confirm</em>':''}${v?`<small>${esc(v)}</small>`:''}</td></tr>`;};
+    const thead='<thead><tr><th>Dates</th><th>Days</th><th>Tournament &amp; venue</th></tr></thead>';
+    const first=rows.slice(0,11), rest=rows.slice(11);
+    const stay=`<h2><i>02</i>Staying current</h2><p class="note">Dates and venues can change. Perfect Game and 2D Sports assign exact fields when each schedule posts. The live schedule is always at txcreed.com under Team Login, and families can subscribe to the team calendar from the Schedule page so updates arrive on their phones.</p>`;
     const cover=`<div class="pg">${rh}<div class="hero"><img src="${LOGO}" alt=""><div><div class="ey">Team Schedule</div><h1>${esc(s.label||'Season')} Schedule</h1></div></div>
       <div class="facts"><div><span>Team</span><b>Texas Creed ${esc(TEAM.label)}</b></div><div><span>Season</span><b>${range}</b></div>
-      <div><span>Tournaments</span><b>${games.length}</b></div><div><span>Practices</span><b>${pr.length}</b></div>
+      <div><span>Tournaments</span><b>${rows.length}</b></div><div><span>Practices</span><b>${pr.length}</b></div>
       <div><span>Weekly plan</span><b>${esc(s.lede||'')}</b></div></div>
-      <h2><i>01</i>Tournaments</h2><table class="tl"><thead><tr><th>Dates</th><th>Days</th><th>Tournament</th></tr></thead><tbody>${games.map(e=>`<tr><td><b>${evRange(e)}</b></td><td>${md(e.s,{weekday:'short'})}${e.end?'–'+md(e.en,{weekday:'short'}):''}</td><td>${esc(e.name)}</td></tr>`).join('')}</tbody></table>
-      <h2><i>02</i>Staying current</h2><p style="font-size:11px;color:#333B46;line-height:1.5">Dates can change. The live schedule is always at txcreed.com under Team Login, and families can subscribe to the team calendar from the Schedule page so updates arrive on their phones.</p>${rf(1)}</div>`;
-    const pages=ms.map((m,k)=>`<div class="pg">${rh}<h2 style="margin-top:0"><i>${String(k+3).padStart(2,'0')}</i>${md(m,{month:'long',year:'numeric'})}</h2><table class="mo"><thead><tr>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=>`<th>${w}</th>`).join('')}</tr></thead><tbody>${
-      (()=>{const c=grid(m); let r=''; for(let i=0;i<c.length;i+=7){ r+='<tr>'+c.slice(i,i+7).map(d=>{const out=d.getMonth()!==m.getMonth(); const es=out?[]:onDay(ymd(d)); return `<td class="${out?'o':''}"><b>${d.getDate()}</b>${es.map(e=>`<span class="${e.type}">${esc(short(e.name))}${e.time?' · '+e.time:''}</span>`).join('')}</td>`;}).join('')+'</tr>'; } return r;})()
-    }</tbody></table><div class="key"><span><i style="background:#FDE4E4"></i>Tournament</span><span><i style="background:#E4F4FE"></i>Practice</span><span><i style="background:#EEF1F4"></i>Team &amp; birthdays</span></div>${rf(k+2)}</div>`).join('');
+      <h2><i>01</i>Tournaments</h2><table class="tl">${thead}<tbody>${first.map(trow).join('')}</tbody></table>${rest.length?'':stay}${rf(1)}</div>`
+      +(rest.length?`<div class="pg">${rh}<h2 style="margin-top:0"><i>01</i>Tournaments, continued</h2><table class="tl">${thead}<tbody>${rest.map(trow).join('')}</tbody></table>${stay}${rf(2)}</div>`:'');
+    const off=rest.length?3:2;
+    const pages=ms.map((m,k)=>{const c=grid(m), wk=c.length/7;
+      return `<div class="pg">${rh}<h2 style="margin-top:0"><i>${String(k+3).padStart(2,'0')}</i>${md(m,{month:'long',year:'numeric'})}</h2><table class="mo wk${wk}"><thead><tr>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=>`<th>${w}</th>`).join('')}</tr></thead><tbody>${
+      (()=>{let r=''; for(let i=0;i<c.length;i+=7){ r+='<tr>'+c.slice(i,i+7).map(d=>{const out=d.getMonth()!==m.getMonth(); const es=out?[]:onDay(ymd(d)); return `<td class="${out?'o':''}"><b>${d.getDate()}</b>${es.map(e=>`<span class="${e.type}">${esc(short(e.name).replace(/ \(dates? to confirm\)/i,''))}${e.time?' · '+e.time:''}</span>`).join('')}</td>`;}).join('')+'</tr>'; } return r;})()
+    }</tbody></table><div class="key"><span><i style="background:#FDE4E4"></i>Tournament</span><span><i style="background:#E4F4FE"></i>Practice</span><span><i style="background:#EEF1F4"></i>Team &amp; birthdays</span></div>${rf(k+off)}</div>`;}).join('');
     $('#calPrint').innerHTML=cover+pages;
     document.body.appendChild($('#calPrint'));
     const name=`Texas Creed ${TEAM.label} ${s.label||''} Schedule`.replace(/\s+/g,' ').trim();
     calSave(name);
   });
+  const CAL_VENUES=[
+    [/houston\s*1000|#houston1000/i,'Houston area · Perfect Game Houston parks, assigned when the schedule posts'],
+    [/spring showdown/i,'Baseball USA · Houston, TX'],
+    [/super select/i,'North Louisiana · Ruston, Bossier City, West Monroe and Shreveport parks'],
+    [/beaumont/i,'Beaumont, TX · parks assigned when the schedule posts'],
+    [/\bbcs\b|bryan|college station/i,'Bryan–College Station, TX · parks assigned when the schedule posts'],
+    [/texas invitational/i,'Houston area · Perfect Game Houston parks, assigned when the schedule posts'],
+    [/diamond oaks/i,'Diamond Oaks Ranch · Round Top, TX'],
+    [/astros fest/i,'Houston area · Baseball USA and partner parks'],
+    [/gulf coast/i,'Gulf Shores and Foley, AL · Perfect Game Gulf Coast parks'],
+    [/deer park/i,'Deer Park, TX · field to confirm']];
+  const calVenue=n=>{const v=CAL_VENUES.find(([re])=>re.test(n||'')); return v?v[1]:'';};
   /* Home-screen apps on iPhone ignore window.print(), so the schedule PDF is built in the page and handed to the share sheet. */
   const CAL_LIBS=['/vendor/html2canvas-1.4.1.min.js','/vendor/jspdf-2.5.1.umd.min.js'];
   let calLibsP=null, calPng=null, calFile=null;
