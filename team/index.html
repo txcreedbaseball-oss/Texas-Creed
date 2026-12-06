@@ -255,41 +255,43 @@ section.blk{padding:56px 0}
   html,body.print-cal{background:#fff!important}
   body.print-cal>*:not(#calPrint){display:none!important}
   body.print-cal #calPrint{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#0B0E12;font-family:Inter,-apple-system,Arial,sans-serif}
-  #calPrint .pg{position:relative;width:8.5in;height:11in;padding:.5in .6in .75in;box-sizing:border-box;page-break-after:always;overflow:hidden;background:#fff}
-  #calPrint .pg:last-child{page-break-after:auto}
-  #calPrint .rh{display:flex;align-items:center;gap:11px;padding-bottom:9px;border-bottom:1px solid #BFE3F8;margin-bottom:18px}
-  #calPrint .rh img{width:34px;height:auto}
-  #calPrint .rh b{display:block;font-size:12.5px;font-weight:800;color:#0B0E12}
-  #calPrint .rh span{display:block;font-size:9.5px;font-weight:600;color:#1B78BF}
-  #calPrint .rf{position:absolute;left:.6in;right:.6in;bottom:.4in;display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid #DCE9F2;font-size:8.5px;color:#5A6472}
-  #calPrint .rf b{font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1B78BF}
-  #calPrint .hero{display:flex;align-items:center;gap:20px;margin:6px 0 4px}
-  #calPrint .hero img{width:92px;height:auto}
-  #calPrint .ey{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#1B78BF}
-  #calPrint h1{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:5px;color:#0B0E12}
-  #calPrint .facts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:18px 0 6px;padding:6px 18px;border:1px solid #BFE3F8;border-radius:14px;background:linear-gradient(170deg,#EEF8FE,#fff)}
-  #calPrint .facts div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #DCE9F2;font-size:11.5px}
-  #calPrint .facts div:last-child{grid-column:1/-1;border-bottom:0}
-  #calPrint .facts span{color:#5A6472}#calPrint .facts b{text-align:right}
-  #calPrint h2{display:flex;align-items:baseline;gap:10px;font-size:18px;font-weight:800;letter-spacing:-.02em;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #76C9F2;color:#0B0E12}
-  #calPrint h2 i{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF}
-  #calPrint table.tl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #BFE3F8;border-radius:12px;overflow:hidden;font-size:11px}
-  #calPrint table.tl th{text-align:left;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF;background:#E4F4FE;padding:7px 12px}
-  #calPrint table.tl td{padding:7px 12px;border-top:1px solid #DCE9F2;color:#333B46}
-  #calPrint table.tl td b{color:#0B0E12}
-  #calPrint table.mo{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid #BFE3F8;border-radius:12px;overflow:hidden}
-  #calPrint table.mo th{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF;background:#E4F4FE;padding:6px 0;text-align:center}
-  #calPrint table.mo td{height:1.28in;vertical-align:top;border-top:1px solid #DCE9F2;border-left:1px solid #DCE9F2;padding:5px;font-size:8.6px;line-height:1.25;color:#0B0E12}
-  #calPrint table.mo td:first-child{border-left:0}
-  #calPrint table.mo td.o{background:#F6F9FB;color:#B5BEC8}
-  #calPrint table.mo td>b{display:block;font-size:10.5px;font-weight:800;margin-bottom:3px}
-  #calPrint table.mo td span{display:block;margin-bottom:2px;padding:2px 4px;border-radius:4px;overflow:hidden;white-space:normal;word-break:break-word}
-  #calPrint td span.game{background:#FDE4E4;color:#8E1C22;font-weight:700}
-  #calPrint td span.practice{background:#E4F4FE;color:#14598F}
-  #calPrint td span.other{background:#EEF1F4;color:#3A4350}
-  #calPrint .key{display:flex;gap:16px;margin-top:10px;font-size:9.5px;color:#5A6472}
-  #calPrint .key i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 }
+/* schedule pages: hidden on screen; shown for print, and off-screen while the PDF is built */
+#calPrint .pg{position:relative;width:8.5in;height:11in;padding:.5in .6in .75in;box-sizing:border-box;page-break-after:always;overflow:hidden;background:#fff}
+#calPrint .pg:last-child{page-break-after:auto}
+#calPrint .rh{display:flex;align-items:center;gap:11px;padding-bottom:9px;border-bottom:1px solid #BFE3F8;margin-bottom:18px}
+#calPrint .rh img{width:34px;height:auto}
+#calPrint .rh b{display:block;font-size:12.5px;font-weight:800;color:#0B0E12}
+#calPrint .rh span{display:block;font-size:9.5px;font-weight:600;color:#1B78BF}
+#calPrint .rf{position:absolute;left:.6in;right:.6in;bottom:.4in;display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid #DCE9F2;font-size:8.5px;color:#5A6472}
+#calPrint .rf b{font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1B78BF}
+#calPrint .hero{display:flex;align-items:center;gap:20px;margin:6px 0 4px}
+#calPrint .hero img{width:92px;height:auto}
+#calPrint .ey{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#1B78BF}
+#calPrint h1{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:5px;color:#0B0E12}
+#calPrint .facts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:18px 0 6px;padding:6px 18px;border:1px solid #BFE3F8;border-radius:14px;background:linear-gradient(170deg,#EEF8FE,#fff)}
+#calPrint .facts div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #DCE9F2;font-size:11.5px}
+#calPrint .facts div:last-child{grid-column:1/-1;border-bottom:0}
+#calPrint .facts span{color:#5A6472}#calPrint .facts b{text-align:right}
+#calPrint h2{display:flex;align-items:baseline;gap:10px;font-size:18px;font-weight:800;letter-spacing:-.02em;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #76C9F2;color:#0B0E12}
+#calPrint h2 i{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF}
+#calPrint table.tl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #BFE3F8;border-radius:12px;overflow:hidden;font-size:11px}
+#calPrint table.tl th{text-align:left;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF;background:#E4F4FE;padding:7px 12px}
+#calPrint table.tl td{padding:7px 12px;border-top:1px solid #DCE9F2;color:#333B46}
+#calPrint table.tl td b{color:#0B0E12}
+#calPrint table.mo{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1px solid #BFE3F8;border-radius:12px;overflow:hidden}
+#calPrint table.mo th{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B78BF;background:#E4F4FE;padding:6px 0;text-align:center}
+#calPrint table.mo td{height:1.28in;vertical-align:top;border-top:1px solid #DCE9F2;border-left:1px solid #DCE9F2;padding:5px;font-size:8.6px;line-height:1.25;color:#0B0E12}
+#calPrint table.mo td:first-child{border-left:0}
+#calPrint table.mo td.o{background:#F6F9FB;color:#B5BEC8}
+#calPrint table.mo td>b{display:block;font-size:10.5px;font-weight:800;margin-bottom:3px}
+#calPrint table.mo td span{display:block;margin-bottom:2px;padding:2px 4px;border-radius:4px;overflow:hidden;white-space:normal;word-break:break-word}
+#calPrint td span.game{background:#FDE4E4;color:#8E1C22;font-weight:700}
+#calPrint td span.practice{background:#E4F4FE;color:#14598F}
+#calPrint td span.other{background:#EEF1F4;color:#3A4350}
+#calPrint .key{display:flex;gap:16px;margin-top:10px;font-size:9.5px;color:#5A6472}
+#calPrint .key i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#calPrint.render{display:block!important;position:fixed;left:-10000px;top:0;width:8.5in;color:#0B0E12;font-family:Inter,-apple-system,Arial,sans-serif}
 
 /* ---------- banking (carried from ledger) ---------- */
 .board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -1261,6 +1263,7 @@ function renderSchedule(){
   $('#calNext').addEventListener('click',()=>{const ms=monthsOf(), i=ms.findIndex(x=>+x===+calM); if(i<ms.length-1){calM=ms[i+1]; selDay=null; cal();}});
   /* ---- PDF: every month of the season, printable ---- */
   $('#calPdf').addEventListener('click',()=>{
+    if(calFile){ calShare(); return; }
     const ms=monthsOf(); const s=S[sz]||{}; const list=all.filter(inSeason);
     const games=list.filter(e=>e.type==='game').sort((a,b)=>a.s-b.s), pr=list.filter(e=>e.type==='practice');
     const total=ms.length+1, title=`Texas Creed ${esc(TEAM.label)} · Team Schedule`, sub=`TX Creed Baseball Academy · ${esc(s.label||'')}`;
@@ -1277,11 +1280,53 @@ function renderSchedule(){
       (()=>{const c=grid(m); let r=''; for(let i=0;i<c.length;i+=7){ r+='<tr>'+c.slice(i,i+7).map(d=>{const out=d.getMonth()!==m.getMonth(); const es=out?[]:onDay(ymd(d)); return `<td class="${out?'o':''}"><b>${d.getDate()}</b>${es.map(e=>`<span class="${e.type}">${esc(short(e.name))}${e.time?' · '+e.time:''}</span>`).join('')}</td>`;}).join('')+'</tr>'; } return r;})()
     }</tbody></table><div class="key"><span><i style="background:#FDE4E4"></i>Tournament</span><span><i style="background:#E4F4FE"></i>Practice</span><span><i style="background:#EEF1F4"></i>Team &amp; birthdays</span></div>${rf(k+2)}</div>`).join('');
     $('#calPrint').innerHTML=cover+pages;
-    document.body.appendChild($('#calPrint')); document.body.classList.add('print-cal');
-    const old=document.title; document.title=`Texas Creed ${TEAM.label} ${s.label||''} Schedule`;
+    document.body.appendChild($('#calPrint'));
+    const name=`Texas Creed ${TEAM.label} ${s.label||''} Schedule`.replace(/\s+/g,' ').trim();
+    calSave(name);
+  });
+  /* Home-screen apps on iPhone ignore window.print(), so the schedule PDF is built in the page and handed to the share sheet. */
+  const CAL_LIBS=['/vendor/html2canvas-1.4.1.min.js','/vendor/jspdf-2.5.1.umd.min.js'];
+  let calLibsP=null, calPng=null, calFile=null;
+  const calLibs=()=>window.html2canvas&&window.jspdf?Promise.resolve():(calLibsP=calLibsP||CAL_LIBS.reduce((p,src)=>p.then(()=>new Promise((ok,bad)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>{calLibsP=null;bad(new Error(src));};document.head.appendChild(t);})),Promise.resolve()));
+  const svgPng=src=>new Promise(ok=>{const im=new Image();im.onload=()=>{try{const k=Math.max(1,1200/(im.naturalWidth||776)),c=document.createElement('canvas');c.width=Math.round((im.naturalWidth||776)*k);c.height=Math.round((im.naturalHeight||722)*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/png'));}catch(e){ok(null);}};im.onerror=()=>ok(null);im.src=src;});
+  function calPrint(name){
+    document.body.classList.add('print-cal');
+    const old=document.title; document.title=name;
     const done=()=>{document.body.classList.remove('print-cal'); document.title=old; window.removeEventListener('afterprint',done);};
     window.addEventListener('afterprint',done); setTimeout(()=>window.print(),80); setTimeout(done,60000);
-  });
+  }
+  function calHand(f){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+  async function calShare(){
+    const btn=$('#calPdf'), g=calFile; calFile=null; btn.innerHTML=btn.dataset.label;
+    try{ await navigator.share({files:[g],title:g.name.replace(/\.pdf$/,'')}); }catch(e){ if(!(e&&e.name==='AbortError')) calHand(g); }
+  }
+  let calBusy=false;
+  async function calSave(name){
+    const btn=$('#calPdf'); if(calBusy) return;
+    const label=btn.dataset.label||(btn.dataset.label=btn.innerHTML);
+    calBusy=true; btn.disabled=true; btn.textContent='Making PDF\u2026';
+    const box=$('#calPrint'); let swapped=[];
+    try{
+      await calLibs(); if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+      calPng=calPng||await svgPng(LOGO);
+      box.classList.add('render');
+      if(calPng){ swapped=[...box.querySelectorAll('img[src^="data:image/svg"]')]; swapped.forEach(i=>{i.src=calPng;}); await Promise.all(swapped.map(i=>i.decode?i.decode().catch(()=>{}):null)); }
+      const pdf=new window.jspdf.jsPDF({unit:'pt',format:'letter',orientation:'portrait',compress:true});
+      const pgs=[...box.querySelectorAll('.pg')];
+      for(let i=0;i<pgs.length;i++){
+        const c=await window.html2canvas(pgs[i],{scale:2,backgroundColor:'#ffffff',logging:false,width:816,height:1056});
+        if(i) pdf.addPage('letter','portrait');
+        pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,612,792);
+      }
+      const f=new File([pdf.output('blob')],name.replace(/[\\/:*?"<>|]/g,'')+'.pdf',{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){
+        calFile=f; btn.innerHTML='Share PDF';
+      } else { calHand(f); btn.innerHTML=label; }
+    }catch(e){ console.warn('Schedule PDF build failed, using print',e); btn.innerHTML=label; calPrint(name); }
+    finally{ box.classList.remove('render'); swapped.forEach(i=>{i.src=LOGO;}); calBusy=false; btn.disabled=false; }
+  }
   /* ---- calendar apps ---- */
   $('#addApple').href=CAL_ICS.replace(/^https:/,'webcal:');
   $('#addOutlook').href='https://outlook.live.com/calendar/0/addfromweb?url='+encodeURIComponent(CAL_ICS)+'&name='+encodeURIComponent('Texas Creed');
