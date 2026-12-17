@@ -157,7 +157,8 @@ section.blk{padding:56px 0}
 
 
 /* ---------- season switch + spring budget ---------- */
-#bk-fall[hidden],#bk-spring[hidden],.lnav .sub[hidden]{display:none!important}
+#bk-fall[hidden],#bk-spring[hidden],#bk-ledger[hidden],.blk[hidden],.lnav .sub[hidden]{display:none!important}
+@media(max-width:480px){.season button{padding:9px 13px;font-size:13px}}
 .season{display:flex;justify-content:center;margin:26px auto 0}
 .season-in{display:inline-flex;background:var(--card2);border:1px solid var(--edge);border-radius:999px;padding:4px;gap:2px}
 .season button{font-size:14px;font-weight:600;color:var(--ink2);padding:9px 20px;border-radius:999px;transition:background .2s,color .2s}
@@ -1106,7 +1107,7 @@ function renderSpring(){
 
   $('#spSum').innerHTML=`
     <tr><td>Entry fees still to pay</td><td class="num">${fmt(entries)}</td></tr>
-    <tr><td>Estimated card fees (3.5%)</td><td class="num">${fmt(fees)}</td></tr>
+    ${fees?`<tr><td>Estimated card fees (${Math.round(SPRING_FEE*1000)/10}%)</td><td class="num">${fmt(fees)}</td></tr>`:''}
     <tr><td>Tournaments due</td><td class="num">${fmt(due)}</td></tr>
     <tr><td>Practice fields &amp; indoor facility</td><td class="num">${fmt(prac)}</td></tr>
     <tr class="highlight"><td><b>Due for spring</b></td><td class="num"><b>${fmt(needed)}</b></td></tr>
@@ -1130,20 +1131,56 @@ function renderSpring(){
     : `<tr><td colspan="3" class="sp-empty">No spring money in or out yet. Spring payments and fundraising will show here.</td></tr>`;
 }
 function setSeason(sz,save){
-  const sp=sz==='spring';
-  $('#bk-fall').hidden=sp; $('#bk-spring').hidden=!sp;
-  $('#fallNav').hidden=sp; $('#spNav').hidden=!sp;
+  const has=id=>!!document.getElementById(id);
+  if(!['spring','ledger','fall'].includes(sz)) sz='spring';
+  if(sz==='ledger'&&!has('bk-ledger')) sz='fall';
+  $('#bk-fall').hidden=sz!=='fall'; $('#bk-spring').hidden=sz!=='spring';
+  if(has('bk-ledger')) $('#bk-ledger').hidden=sz!=='ledger';
+  $('#fallNav').hidden=sz!=='fall'; $('#spNav').hidden=sz!=='spring';
+  if(has('lgNav')) $('#lgNav').hidden=sz!=='ledger';
   $$('.season button').forEach(b=>{const on=b.dataset.season===sz;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
   if(save){ try{localStorage.setItem('creed_season',sz);}catch(e){} }
 }
 function initSeason(){
   let sz=null;
-  const h=location.hash.match(/^#\/banking\/(fall|spring)/); if(h) sz=h[1];
-  if(!sz){ try{sz=localStorage.getItem('creed_season');}catch(e){} }
-  if(sz!=='fall'&&sz!=='spring') sz=isoToday()>='2027-01-01'?'spring':'fall';
-  setSeason(sz,false);
+  const h=location.hash.match(/^#\/banking\/(fall|spring|ledger)/); if(h) sz=h[1];
+  /* Spring forecast is the default view; Fall is an archive */
+  if(!sz){ try{const s=localStorage.getItem('creed_season'); if(s==='ledger') sz=s;}catch(e){} }
+  setSeason(sz||'spring',false);
   $$('.season button').forEach(b=>b.addEventListener('click',()=>{setSeason(b.dataset.season,true);const y=$('[data-page="banking"]').getBoundingClientRect().top+window.scrollY;window.scrollTo({top:y,behavior:'smooth'});}));
-  window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#\/banking\/(fall|spring)/); if(m) setSeason(m[1],true);});
+  window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#\/banking\/(fall|spring|ledger)/); if(m) setSeason(m[1],true);});
+}
+/* Banking layout: Spring forecast · Ledger (bank accounts) · Fall archive */
+function layoutBanking(){
+  const pg=document.querySelector('[data-page="banking"]');
+  if(!pg||!document.getElementById('bk-fall')||!document.getElementById('bk-spring')||document.getElementById('bk-ledger')) return;
+  const si=pg.querySelector('.season-in');
+  if(si) si.innerHTML='<button role="tab" data-season="spring">Spring 2027</button><button role="tab" data-season="ledger">Ledger</button><button role="tab" data-season="fall">Fall Archive</button>';
+  const fn=document.getElementById('fallNav');
+  if(fn){ const b=fn.querySelector('[data-to="bk-txn"]'); if(b) b.remove();
+    const ln=document.createElement('div'); ln.className='sub'; ln.setAttribute('data-scroller',''); ln.id='lgNav'; ln.hidden=true;
+    ln.innerHTML='<button data-to="lg-top" class="on">Balance</button><button data-to="bk-txn">Transactions</button>'; fn.after(ln); }
+  ['sp-fees','sp-ledger'].forEach(id=>{ const b=document.querySelector(`#spNav [data-to="${id}"]`); if(b) b.remove(); const s=document.getElementById(id); if(s) s.hidden=true; });
+  const lg=document.createElement('div'); lg.id='bk-ledger'; lg.hidden=true;
+  lg.innerHTML='<div class="hero" id="lg-top"><div class="eyebrow">Ledger · Team bank accounts</div><h1 class="h-l">Every dollar. <span class="grad">Accounted for.</span></h1><p class="lede">Actual money in and out of the team accounts: Mercury checking, plus Venmo and Cash App history. Failed charges are not shown.</p></div><div class="wrap"><div class="board" id="lgBoard"></div></div>';
+  const tx=document.getElementById('bk-txn'); if(tx) lg.querySelector('.wrap').appendChild(tx);
+  document.getElementById('bk-spring').after(lg);
+  const fo=document.getElementById('bk-overview');
+  if(fo){ const eb=fo.querySelector('.eyebrow'); if(eb) eb.textContent='Fall 2026 · Archive';
+    const p=document.createElement('p'); p.className='lede'; p.innerHTML='<b>Archived.</b> Fall 2026 is closed. Live account activity is on the Ledger tab.'; fo.appendChild(p); }
+  const so=document.getElementById('sp-overview');
+  if(so){ const eb=so.querySelector('.eyebrow'); if(eb) eb.textContent='Spring 2027 · Forecast & planning';
+    const l=so.querySelector('.lede'); if(l) l.textContent='Forecast and planning only: what the spring will cost and how it gets paid. Actual money in and out is on the Ledger tab.'; }
+}
+function renderLedgerBoard(){
+  const box=document.getElementById('lgBoard'); if(!box) return;
+  const m=txns.filter(t=>t.s==='Mercury'); const sum=a=>r2(a.reduce((s,t)=>s+t.a,0));
+  const bal=sum(m), last=m.map(t=>t.d).sort().pop();
+  const xfer=sum(m.filter(t=>t.t)), inn=sum(m.filter(t=>!t.t&&t.a>0)), out=sum(m.filter(t=>!t.t&&t.a<0));
+  box.innerHTML=`<div class="cell"><div class="cell-label">Mercury Balance</div><div class="cell-num">${fmt(bal)}</div><div class="sub">Checking${last?' · through '+fmtDate(last):''}</div></div>`
+   +`<div class="cell pending"><div class="cell-label">Moved In</div><div class="cell-num">${fmt(xfer)}</div><div class="sub">From Venmo &amp; Chase</div></div>`
+   +`<div class="cell after"><div class="cell-label">Money In</div><div class="cell-num">${fmt(inn)}</div><div class="sub">Deposits to Mercury</div></div>`
+   +`<div class="cell spent"><div class="cell-label">Money Out</div><div class="cell-num">${fmt(out)}</div><div class="sub">Paid from Mercury</div></div>`;
 }
 
 /* ================= BANKING ================= */
@@ -1590,6 +1627,7 @@ function initFx(){
 
 /* ================= BOOT ================= */
 let booted=false;
+function safeLayout(){ try{ layoutBanking(); }catch(e){ console.error('layout',e); } }
 function boot(site){
   if(booted) return; booted=true;
   const d=site.data||{};
@@ -1600,6 +1638,7 @@ function boot(site){
   TEAM={label:site.label||'7U',balanceNote:site.balanceNote||''};
   const H=site.html||{};
   ['home','banking','schedule','stats'].forEach(k=>{ const el=document.querySelector(`[data-page="${k}"]`); if(el) el.innerHTML=H[k]||''; });
+  safeLayout();
   document.querySelectorAll('img[data-logo]').forEach(i=>i.src=LOGO);
   $$('[data-team-label]').forEach(e=>e.textContent=TEAM.label);
   bindScrollers();
@@ -1607,6 +1646,7 @@ function boot(site){
   const has=id=>!!document.getElementById(id);
   safe('home',renderHome);
   if(has('expLedger')) safe('banking',renderBanking);
+  safe('ledger',renderLedgerBoard);
   if(has('spBoard')){ safe('spring',renderSpring); safe('season',initSeason); }
   safe('schedule',renderSchedule);
   if(has('stBoard')) safe('stats',renderStats);
