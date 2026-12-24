@@ -179,6 +179,10 @@ section.blk{padding:56px 0}
 .sp-tag.paid{background:rgba(127,214,160,.12);color:var(--green)}
 .sp-tag.plan{background:rgba(240,194,122,.12);color:var(--amber)}
 .sp-tag.alt,.sp-tag.tbd{background:transparent;border:1px dashed var(--ink3);color:var(--ink3)}
+.sp-tag.opt{background:transparent;border:1px dashed var(--blue);color:var(--blue)}
+.sp-ev.is-optional{opacity:.75}
+.sp-optrow td{color:var(--ink3)}
+.sp-optrow small{display:block;font-size:12px}
 .sp-tag.chk{background:rgba(240,138,141,.12);color:var(--red)}
 .sp-amt{text-align:right;font-variant-numeric:tabular-nums}
 .sp-amt b{display:block;font-size:17px;font-weight:800;color:var(--ink)}
@@ -1092,10 +1096,10 @@ function renderSpring(){
   const tbd=springEvents.filter(e=>!e.start);
   const tag=(c,t)=>`<span class="sp-tag ${c}">${t}</span>`;
   const row=e=>{
-    const st={paid:tag('paid','Paid'),planned:tag('plan','Planned'),alt:tag('alt','Alternate'),tbd:tag('tbd','Date TBD')}[e.status];
+    const st={paid:tag('paid','Paid'),planned:tag('plan','Planned'),alt:tag('alt','Alternate'),tbd:tag('tbd','Date TBD'),optional:tag('opt','Optional')}[e.status];
     const amt=e.status==='paid'?`<b>${fmt(spTotal(e))}</b><small>${esc(e.paidNote||'Paid')}</small>`
       :e.status==='planned'?`<b>${fmt(spTotal(e))}</b><small>${e.credit?fmt(e.entry)+' − '+fmt(e.credit)+' credit + '+fmt(spFee(e))+' fee':e.noFee?'Flat total, no card fee':fmt(e.entry)+' + '+fmt(spFee(e))+' fee'}</small>`
-      :e.entry?`<b>${fmt(e.entry)}</b><small>Not counted</small>`:`<b>TBD</b><small>Price pending</small>`;
+      :e.entry?`<b>${fmt(e.entry)}</b><small>${e.status==='optional'?'Optional · not in totals':'Not counted'}</small>`:`<b>TBD</b><small>Price pending</small>`;
     const d=e.start?`${md(D(e.start),{weekday:'short'})}–${md(D(e.end),{weekday:'short'})}<small>${evRange(e)}</small>`:`${e.when?esc(e.when):'TBD'}<small>Date pending</small>`;
     return `<div class="sp-ev is-${e.status}"><div class="sp-d">${d}</div><div><div class="sp-n">${esc(e.name)}</div><div class="sp-tags">${st}${e.nit?tag('nit','NIT'):''}${tag('',esc(e.div))}${tag('',esc(e.where))}${e.check?tag('chk','Confirm date'):''}</div>${e.note||e.check?`<div class="sp-note">${esc(e.check||e.note)}</div>`:''}</div><div class="sp-amt">${amt}</div></div>`;
   };
@@ -1115,9 +1119,12 @@ function renderSpring(){
     ${credits?`<tr class="paid-out"><td>Beaumont NIT credit<span class="paid-badge">Credit</span></td><td class="num">${fmt(credits)}</td></tr>`:''}
     <tr><td>Spring money in hand (incl. fall rollover)</td><td class="num amt-pos">${fmt(inSpring)}</td></tr>
     <tr class="total"><td>STILL TO FUND</td><td class="num">${fmt(toRaise)}</td></tr>
-    <tr><td>Per player (${SPRING_PLAYERS})</td><td class="num">${fmt(per)}</td></tr>`;
+    <tr><td>Per player (${SPRING_PLAYERS})</td><td class="num">${fmt(per)}</td></tr>
+    ${springEvents.filter(e=>e.status==='optional'&&e.entry).map(e=>{const w=r2(toRaise+e.entry), wp=Math.ceil(r2(w/SPRING_PLAYERS*100))/100;
+      return `<tr class="sp-optrow"><td>If we add ${esc(e.name)} <span class="sp-tag opt">Optional</span><small>Not in the totals above</small></td><td class="num">+${fmt(e.entry)}</td></tr>
+      <tr class="sp-optrow"><td>Still to fund with it · per player</td><td class="num">${fmt(w)} · ${fmt(wp)}</td></tr>`;}).join('')}`;
 
-  const notes=springEvents.filter(e=>e.status==='alt'||e.status==='tbd'||e.check);
+  const notes=springEvents.filter(e=>e.status==='alt'||e.status==='tbd'||e.status==='optional'||e.check);
   $('#spNotes').innerHTML=notes.map(e=>`<div class="note-box"><b>${esc(e.name)}${e.start?' ('+evRange(e)+')':''}:</b> ${esc(e.check||e.note)}</div>`).join('')+
     `<div class="note-box"><b>Next payment:</b> ${next?esc(next.name)+', '+evRange(next)+' — '+fmt(spTotal(next))+' by card':'All spring events are paid.'}</div>`;
 
@@ -1138,7 +1145,7 @@ function setSeason(sz,save){
   if(has('bk-ledger')) $('#bk-ledger').hidden=sz!=='ledger';
   $('#fallNav').hidden=sz!=='fall'; $('#spNav').hidden=sz!=='spring';
   if(has('lgNav')) $('#lgNav').hidden=sz!=='ledger';
-  $$('.season button').forEach(b=>{const on=b.dataset.season===sz;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
+  $$('.season button[data-season]').forEach(b=>{const on=b.dataset.season===sz;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});
   if(save){ try{localStorage.setItem('creed_season',sz);}catch(e){} }
 }
 function initSeason(){
@@ -1147,7 +1154,7 @@ function initSeason(){
   /* Spring forecast is the default view; Fall is an archive */
   if(!sz){ try{const s=localStorage.getItem('creed_season'); if(s==='ledger') sz=s;}catch(e){} }
   setSeason(sz||'spring',false);
-  $$('.season button').forEach(b=>b.addEventListener('click',()=>{setSeason(b.dataset.season,true);const y=$('[data-page="banking"]').getBoundingClientRect().top+window.scrollY;window.scrollTo({top:y,behavior:'smooth'});}));
+  $$('.season button[data-season]').forEach(b=>b.addEventListener('click',()=>{setSeason(b.dataset.season,true);const y=$('[data-page="banking"]').getBoundingClientRect().top+window.scrollY;window.scrollTo({top:y,behavior:'smooth'});}));
   window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#\/banking\/(fall|spring|ledger)/); if(m) setSeason(m[1],true);});
 }
 /* Banking layout: Spring forecast · Ledger (bank accounts) · Fall archive */
@@ -1256,9 +1263,11 @@ function renderSchedule(){
   $('#upnextList').innerHTML=up.length?up.map((e,i)=>{const live=!!e.end&&t>=e.s&&t<=e.en; const days=Math.round((e.s-t)/864e5);
     return `<div class="upcard${i===0?' soon':''}"><div class="lbl"><i class="dot ${e.type}"></i>${live?'Happening now':days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}</div>${live?'':`<div class="d">${md(e.s,{weekday:'short'})}</div>`}<div class="n">${esc(e.name)}</div><div class="t">${evRange(e)}${e.time?' · '+e.time:''}</div></div>`}).join(''):'<p style="color:var(--ink3)">Nothing on the calendar in the next 7 days.</p>';
 
-  const S=scheduleSeasons, keys=Object.keys(S);
+  const S=scheduleSeasons, keys=Object.keys(S).sort((a,b)=>(!!S[a].archive)-(!!S[b].archive));
   let sz=null; try{sz=localStorage.getItem('creed_sched_season');}catch(e){}
-  if(!S[sz]) sz=keys.find(k=>isoToday()>=S[k].from&&isoToday()<=S[k].to)||keys[keys.length-1];
+  if(S[sz]&&S[sz].archive) sz=null; /* archived seasons open only when tapped */
+  const live=keys.filter(k=>!S[k].archive);
+  if(!S[sz]) sz=live.find(k=>isoToday()<=S[k].to)||live[0]||keys[0];
   let type='all', showPast=false, calM=null, selDay=null;
   const inSeason=e=>{const s=S[sz]; return !s||(e.start<=s.to&&(e.end||e.start)>=s.from);};
 
